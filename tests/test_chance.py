@@ -53,7 +53,7 @@ class TestSpawnOutcomes(unittest.TestCase):
             self.assertAlmostEqual(odds, expected)
             seen.add((row, col, value))
 
-        # no option is missing or repeated
+        # No option is missing or repeated.
         self.assertEqual(len(seen), 2 * len(empty_cells))
 
     def test_original_board_is_untouched(self):
@@ -77,7 +77,7 @@ class TestSpawnOutcomes(unittest.TestCase):
 
 class TestChanceValue(unittest.TestCase):
     def test_hand_computed_value(self):
-        # the new tile is worth 0.9 * 2 + 0.1 * 4 = 2.2 on average
+        # The new tile is worth 0.9 * 2 + 0.1 * 4 = 2.2 on average.
         board = make_board([[2, 0], [0, 4]])
         self.assertAlmostEqual(chance_value(board, tile_sum), 6 + 2.2)
 
@@ -86,13 +86,13 @@ class TestChanceValue(unittest.TestCase):
         self.assertEqual(chance_value(full, tile_sum), 30)
 
     def test_weights_each_cell_equally(self):
-        # value 1 only when the tile lands in the top right corner
+        # Value 1 only when the tile lands in the top right corner.
         board = make_board([[2, 0], [0, 0]])
         value = chance_value(board, lambda b: 1 if b.grid[0][1] != 0 else 0)
         self.assertAlmostEqual(value, 1 / 3)
 
     def test_matches_the_real_game(self):
-        # sample the real spawn many times and compare the average
+        # Sample the real spawn many times and compare the average.
         self.addCleanup(random.setstate, random.getstate())
         random.seed(560)
         start = make_board([
@@ -103,7 +103,7 @@ class TestChanceValue(unittest.TestCase):
         ])
 
         def value_fn(board):
-            # depends on both the cell and the tile value
+            # Depends on both the cell and the tile value.
             return sum(
                 (i * 4 + j + 1) * board.grid[i][j]
                 for i in range(4)

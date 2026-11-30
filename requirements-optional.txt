@@ -1,0 +1,3 @@
+# Optional. The game, solver, experiments, statistics and timing need no packages.
+matplotlib  # python3 -m experiments.plots
+pillow      # python3 -m demo.render, which also needs the ffmpeg program

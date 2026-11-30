@@ -1,7 +1,9 @@
-# turns a recorded game into a short video
-# needs pillow and ffmpeg
-#
-# python3 demo/render.py demo/game.json demo/demo.mp4 --seconds 45
+"""Turn a recorded game into a short video.
+
+python3 -m demo.render demo/game.json demo/demo.mp4 --seconds 45
+
+Needs pillow and ffmpeg.
+"""
 
 import argparse
 import json
@@ -20,7 +22,7 @@ BOARD_COLOR = (36, 43, 56)
 EMPTY_COLOR = (48, 57, 73)
 ACCENT = (255, 196, 61)
 
-# tile colors by power of two, from cool to warm
+# Tile colors by power of two, from cool to warm.
 TILE_COLORS = [
     (70, 84, 105), (72, 104, 138), (56, 128, 160), (40, 150, 160),
     (46, 168, 132), (96, 180, 92), (170, 186, 66), (226, 176, 52),
@@ -104,7 +106,6 @@ def draw_panel(draw, record, index, milestones, rate):
         draw.text((x + 170, y - 8), value, font=FONTS[40], fill=PANEL_TEXT)
         y += 62
 
-    # progress bar
     y += 6
     draw.rounded_rectangle((x, y, x + 480, y + 10), 5, fill=EMPTY_COLOR)
     done = 480 * (index + 1) / len(steps)
@@ -135,8 +136,7 @@ def find_milestones(record):
 
 
 def frame_plan(total_steps, seconds):
-    # slow start and slow end, fast in the middle
-    # returns (step index, moves per second) for every frame
+    """Return (step index, moves per second) per frame: slow start and end, fast middle."""
     slow_rate = 5
     head = min(30, total_steps // 3)
     tail = min(25, total_steps // 3)
@@ -154,7 +154,7 @@ def frame_plan(total_steps, seconds):
         plan.append((int(position), round(rate)))
         position += rate / FPS
 
-    # make sure the last board is shown, then hold it
+    # Make sure the last board is shown, then hold it.
     plan.append((total_steps - 1, slow_rate))
     plan.extend([(total_steps - 1, 0)] * (hold * FPS))
     return plan
@@ -176,7 +176,7 @@ def render(record, out_path, seconds):
         stdin=subprocess.PIPE,
     )
 
-    # one second of the start board before the first move
+    # One second of the start board before the first move.
     for index, rate in [(-1, 5)] * FPS + plan:
         image = Image.new("RGB", (WIDTH, HEIGHT), BACKGROUND)
         draw = ImageDraw.Draw(image)
@@ -194,7 +194,7 @@ def render(record, out_path, seconds):
 
 
 def main():
-    parser = argparse.ArgumentParser()
+    parser = argparse.ArgumentParser(description="Render a recorded game as an mp4.")
     parser.add_argument("game")
     parser.add_argument("out")
     parser.add_argument("--seconds", type=float, default=45)

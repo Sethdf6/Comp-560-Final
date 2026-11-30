@@ -1,7 +1,10 @@
+"""The 2048 grid."""
+
+
 class Board:
-    def __init__(self, size, grid = None):
+    def __init__(self, size, grid=None):
         self.size = size
-        self.grid = ([[0 for _ in range(size)] for _ in range(size)] if grid is None else [row.copy() for row in grid])
+        self.grid = [[0] * size for _ in range(size)] if grid is None else [row.copy() for row in grid]
 
     def copy(self):
         return Board(self.size, self.grid)
@@ -21,21 +24,14 @@ class Board:
     def is_board_full(self):
         return all(cell != 0 for row in self.grid for cell in row)
 
-    
     def __str__(self):
         cell_width = 6
-        border = '+' + '+'.join(['-' * cell_width] * self.size) + '+'
+        border = "+" + "+".join(["-" * cell_width] * self.size) + "+"
         rows = [border]
 
         for row in self.grid:
-            row_str = '|'.join(
-                f'{cell:^{cell_width}}' if cell != 0 else ' ' * cell_width
-                for cell in row
-            )
-            rows.append('|' + row_str + '|')
+            cells = (f"{cell:^{cell_width}}" if cell != 0 else " " * cell_width for cell in row)
+            rows.append("|" + "|".join(cells) + "|")
             rows.append(border)
 
-        return '\n'.join(rows)
-
-
-    
+        return "\n".join(rows)

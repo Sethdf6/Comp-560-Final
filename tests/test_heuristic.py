@@ -30,7 +30,7 @@ class TestEvaluate(unittest.TestCase):
         self.assertGreater(evaluate(ordered), evaluate(mixed))
 
     def test_hand_computed_value(self):
-        # 8 * 1 + 4 * 0.5 = 10
+        # 8 * 1 + 4 * 0.5 = 10.
         board = Board(2, [[8, 4], [0, 0]])
         self.assertAlmostEqual(evaluate(board), 10)
 
@@ -42,13 +42,13 @@ class TestEvaluate(unittest.TestCase):
 
 class TestSnakeWithBonus(unittest.TestCase):
     def test_empty_cells_help(self):
-        # same snake score, one board has more room
+        # Same snake score, one board has more room.
         open_board = Board(2, [[8, 0], [0, 0]])
         tight = Board(2, [[4, 8], [0, 0]])
         self.assertGreater(snake_with_bonus(open_board), snake_with_bonus(tight))
 
     def test_hand_computed_value(self):
-        # snake score 10, two empty cells
+        # Snake score 10, two empty cells.
         board = Board(2, [[8, 4], [0, 0]])
         self.assertAlmostEqual(snake_with_bonus(board), 10 * 1.2)
 

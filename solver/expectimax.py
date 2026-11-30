@@ -1,15 +1,7 @@
 """Expectimax search for the next 2048 move."""
 
-from game.game_mechanics import move_down, move_left, move_right, move_up
+from game.game_mechanics import legal_moves
 from solver.chance import chance_value
-
-
-MOVES = (
-    ("left", move_left),
-    ("right", move_right),
-    ("up", move_up),
-    ("down", move_down),
-)
 
 
 def _max_node(board, depth, evaluate):
@@ -18,15 +10,12 @@ def _max_node(board, depth, evaluate):
 
     best_direction = None
     best_value = float("-inf")
-    for direction, move in MOVES:
-        moved, gained = move(board)
-        if moved.grid == board.grid:
-            continue
-
-        # One depth level represents one player move followed by its random spawn.
+    for direction, moved, gained in legal_moves(board):
+        # One depth level is one player move followed by its random spawn.
         value = gained + chance_value(
             moved, lambda spawned: _max_node(spawned, depth - 1, evaluate)[1]
         )
+        # Strict comparison: a tie keeps the earlier move.
         if value > best_value:
             best_direction, best_value = direction, value
 
@@ -36,10 +25,10 @@ def _max_node(board, depth, evaluate):
 
 
 def best_move(board, evaluate, depth=2):
-    """Choose the legal move with the highest expected value, or None at game over.
+    """Return the legal move with the highest expected value, or None at game over.
 
-    Depth counts player moves, including the move returned by this function.
-    ``evaluate`` scores leaf and terminal boards; the caller supplies the heuristic.
+    Depth counts player moves, including the one returned.
+    evaluate scores leaf and terminal boards.
     """
     if not isinstance(depth, int) or depth < 1:
         raise ValueError("depth must be a positive integer")

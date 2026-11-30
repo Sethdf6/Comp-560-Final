@@ -1,11 +1,16 @@
+"""The rules of 2048: sliding, merging and the game over test.
+
+Every move returns a new board and the points gained; the input is not changed.
+"""
+
 from game.board import Board
 
-def move_row_left(row):
 
+def move_row_left(row):
     tiles = [tile for tile in row if tile != 0]
     new_row = []
     score = 0
-    i=0
+    i = 0
 
     while i < len(tiles):
         if i + 1 < len(tiles) and tiles[i] == tiles[i + 1]:
@@ -20,6 +25,7 @@ def move_row_left(row):
     new_row.extend([0] * (len(row) - len(new_row)))
     return new_row, score
 
+
 def move_left(board):
     new_grid = []
     total_score = 0
@@ -31,36 +37,56 @@ def move_left(board):
 
     return Board(board.size, new_grid), total_score
 
+
 def move_right(board):
     new_grid = []
     total_score = 0
 
     for row in board.grid:
-        reversed_row = row[::-1]
-        new_row, score = move_row_left(reversed_row)
+        new_row, score = move_row_left(row[::-1])
         new_grid.append(new_row[::-1])
         total_score += score
 
     return Board(board.size, new_grid), total_score
 
+
+def _transpose(board):
+    return Board(board.size, [list(column) for column in zip(*board.grid)])
+
+
 def move_up(board):
-    new_grid = [list(row) for row in zip(*board.grid)] 
-    new_board = Board(board.size, new_grid)
-    changed_board, total_score = move_left(new_board)
-    changed_board.grid = [list(row) for row in zip(*changed_board.grid)]
-    return changed_board, total_score
+    moved, total_score = move_left(_transpose(board))
+    return _transpose(moved), total_score
+
 
 def move_down(board):
-    new_grid = [list(row) for row in zip(*board.grid)]
-    new_board = Board(board.size, new_grid)
-    changed_board, total_score = move_right(new_board)
+    moved, total_score = move_right(_transpose(board))
+    return _transpose(moved), total_score
 
-    changed_board.grid = [list(row) for row in zip(*changed_board.grid)]
-    return changed_board, total_score
+
+# The order is part of the results: ties in the search go to the earlier move,
+# and the random agent draws from the legal moves in this order.
+MOVES = (
+    ("left", move_left),
+    ("right", move_right),
+    ("up", move_up),
+    ("down", move_down),
+)
+
+
+def legal_moves(board):
+    """Return (direction, board after the move, points gained) for every move that changes the board."""
+    options = []
+    for direction, move in MOVES:
+        moved, gained = move(board)
+        if moved.grid != board.grid:
+            options.append((direction, moved, gained))
+    return options
 
 
 def has_moves(board):
-    # an empty board has nothing to slide or merge
+    """Return True if any move would change the board."""
+    # An empty board has nothing to slide or merge.
     if board.get_max_tile() == 0:
         return False
 
@@ -69,8 +95,10 @@ def has_moves(board):
 
     for i in range(board.size):
         for j in range(board.size):
-            current_tile = board.get_tile(i, j)
-            if (i + 1 < board.size and current_tile == board.get_tile(i + 1, j)) or (j + 1 < board.size and current_tile == board.get_tile(i, j + 1)):
+            tile = board.get_tile(i, j)
+            if i + 1 < board.size and tile == board.get_tile(i + 1, j):
+                return True
+            if j + 1 < board.size and tile == board.get_tile(i, j + 1):
                 return True
 
     return False

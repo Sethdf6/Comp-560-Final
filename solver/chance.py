@@ -1,13 +1,11 @@
-# chance node for expectimax
-# after a move the game drops one tile in a random empty cell
-# we do not guess where it lands, we weigh every option
+"""Chance node of expectimax: the random tile that follows every move."""
 
-# same odds as add_random_tile in game_state
+# Same odds as GameState.add_random_tile.
 SPAWN_ODDS = ((2, 0.9), (4, 0.1))
 
 
 def spawn_outcomes(board):
-    # every board the next spawn can produce, as (probability, board)
+    """Return (probability, board) for every tile the next spawn can produce."""
     empty_cells = board.get_empty_cells()
     if not empty_cells:
         return []
@@ -25,11 +23,10 @@ def spawn_outcomes(board):
 
 
 def chance_value(board, value_fn):
-    # expected value of a board that is waiting for its new tile
-    # value_fn takes a board and returns a number
+    """Expected value_fn(board) over every spawn on a board that waits for its tile."""
     outcomes = spawn_outcomes(board)
 
-    # full board, nothing can spawn
+    # Full board, nothing can spawn.
     if not outcomes:
         return value_fn(board)
 

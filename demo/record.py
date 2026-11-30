@@ -1,44 +1,31 @@
-# plays one solver game and saves every step so it can be replayed
-#
-# python3 record.py --depth 3 --seed 29 --out demo/game.json
+"""Play one solver game and save every step so it can be replayed.
+
+python3 -m demo.record --depth 3 --seed 29 --out demo/game.json
+"""
 
 import argparse
 import json
 import os
-import random
 import time
 
-from game.game_state import GameState
-from solver.expectimax import best_move
+from solver.agents import expectimax_agent, play_game
 from solver.heuristic import evaluate
 
 
 def record_game(depth, seed):
-    random.seed(seed)
-    game = GameState()
-    start = time.time()
+    record = {"depth": depth, "seed": seed, "start": None, "steps": []}
 
-    record = {
-        "depth": depth,
-        "seed": seed,
-        "start": [row.copy() for row in game.board.grid],
-        "steps": [],
-    }
-
-    while not game.game_over:
-        direction = best_move(game.board, evaluate, depth)
+    def save_step(direction, game):
+        grid = [row.copy() for row in game.board.grid]
         if direction is None:
-            break
-
-        game.move(direction)
-        record["steps"].append({
-            "move": direction,
-            "board": [row.copy() for row in game.board.grid],
-            "score": game.score,
-        })
-
+            record["start"] = grid
+            return
+        record["steps"].append({"move": direction, "board": grid, "score": game.score})
         if len(record["steps"]) % 200 == 0:
             print(len(record["steps"]), "moves, score", game.score, flush=True)
+
+    start = time.time()
+    game, _ = play_game(expectimax_agent(depth, evaluate), seed, save_step)
 
     record["score"] = game.score
     record["max_tile"] = game.board.get_max_tile()
@@ -47,7 +34,7 @@ def record_game(depth, seed):
 
 
 def main():
-    parser = argparse.ArgumentParser()
+    parser = argparse.ArgumentParser(description="Record one solver game as json.")
     parser.add_argument("--depth", type=int, default=3)
     parser.add_argument("--seed", type=int, default=0)
     parser.add_argument("--out", default=os.path.join("demo", "game.json"))

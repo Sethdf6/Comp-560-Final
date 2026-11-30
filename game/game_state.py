@@ -1,6 +1,12 @@
+"""One game of 2048: the board, the score and the random tile spawns."""
+
 import random
+
 from game.board import Board
-from game.game_mechanics import *
+from game.game_mechanics import MOVES, has_moves
+
+_MOVE_FUNCTIONS = dict(MOVES)
+
 
 class GameState:
     def __init__(self, size=4):
@@ -14,32 +20,22 @@ class GameState:
         empty_cells = self.board.get_empty_cells()
         if not empty_cells:
             return
-        row,col = random.choice(empty_cells)
+        # Two draws per spawn, cell first; the order fixes the game for a given seed.
+        row, col = random.choice(empty_cells)
         value = 2 if random.random() < 0.9 else 4
         self.board.set_tile(row, col, value)
 
     def move(self, direction):
-        if self.game_over:
+        """Apply a move and spawn a tile; return False if the move is not legal."""
+        if self.game_over or direction not in _MOVE_FUNCTIONS:
             return False
 
-        if direction == 'left':
-            new_board, score = move_left(self.board)
-        elif direction == 'right':
-            new_board, score = move_right(self.board)
-        elif direction == 'up':
-            new_board, score = move_up(self.board)
-        elif direction == 'down':
-            new_board, score = move_down(self.board)
-        else:
-            return False
-
+        new_board, score = _MOVE_FUNCTIONS[direction](self.board)
         if new_board.grid == self.board.grid:
             return False
 
         self.board = new_board
         self.score += score
         self.add_random_tile()
-
         self.game_over = not has_moves(self.board)
-
         return True
