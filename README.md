@@ -225,7 +225,7 @@ The two recorded games in `demo/` (`game.json`, `game_d2.json`) were also produc
 
 ## AI use
 
-We used an AI assistant (Claude) for the parts below.
+We used AI assistants (Claude and ChatGPT) for the parts below.
 
 - **Experiment infrastructure**: the tooling around the experiments. Running games in parallel, saving every game to a csv, resuming an interrupted run, and scaling the evaluation to 200 games per agent.
 - **Experiment runs**: running the agent and depth sweeps and collecting the results into the tables.
@@ -237,7 +237,6 @@ We used an AI assistant (Claude) for the parts below.
 - **Statistics and timing**: the scripts that print the intervals, tests and time per move.
 - **Proofreading**: spelling and wording of the written notes.
 - **Final restructuring**: the reorganization of the code into the current layout, the replay check in `experiments/verify.py`, and the rewrite of this README.
-
-In addition, ChatGPT was used for LaTeX formatting and text condensation.
+- **LaTeX formatting and text condensation**: ChatGPT was used for LaTeX formatting and text condensation.
 
 All numbers above come from `results/games.csv` and can be rebuilt with the commands in this README.
