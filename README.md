@@ -4,6 +4,8 @@ COMP 560 final project. We built the game 2048, an expectimax solver for it, and
 
 - Slides: [`COMP560 Final Project Presentation.pptx`](COMP560%20Final%20Project%20Presentation.pptx)
 - Demo video: [`demo/demo.mp4`](demo/demo.mp4), more in [`demo/`](demo)
+- Paper: [Final Paper (PDF)](paper/COMP_560%20Paper.pdf)
+- LaTeX source: [main.tex](paper/main.tex)
 
 <p align="center">
   <img src="demo/preview.gif" alt="The solver playing one game at search depth 3" width="720">
@@ -235,5 +237,6 @@ We used an AI assistant (Claude) for the parts below.
 - **Statistics and timing**: the scripts that print the intervals, tests and time per move.
 - **Proofreading**: spelling and wording of the written notes.
 - **Final restructuring**: the reorganization of the code into the current layout, the replay check in `experiments/verify.py`, and the rewrite of this README.
+- **LaTeX formatting and text condensation**: ChatGPT was used for LaTeX formatting and text condensation.
 
 All numbers above come from `results/games.csv` and can be rebuilt with the commands in this README.
