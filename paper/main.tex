@@ -1,0 +1,151 @@
+\documentclass{article}
+\usepackage[preprint]{neurips_2023}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,amsfonts}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{microtype}
+\usepackage{hyperref}
+\usepackage{url}
+
+\title{Expectimax for 2048: Search Depth, a Positional Heuristic, and an Empty-Cell Bonus That Hurt}
+\author{
+  \textbf{Noah Dericioglu (PID 730660530)} \quad
+  \textbf{Seth Fried (PID 730643478)} \\
+  \textbf{Parnika Dandepally (PID 730660133)} \quad
+  \textbf{Wesley Wadman (PID 730713117)} \\
+  \textbf{Qiqian Deng (PID 730825074)} \\
+  Department of Computer Science, University of North Carolina at Chapel Hill \\
+  COMP 560 Artificial Intelligence, Fall 2026 \\
+  Code: \url{https://github.com/Sethdf6/Comp-560-Final}
+}
+\begin{document}
+\maketitle
+
+\begin{abstract}
+2048 is a single-player game in which every move is followed by a random tile. We built an expectimax solver for it from scratch and measured how far a simple hand-written heuristic gets at search depths 1, 2 and 3. Over 200 games per agent, our best agent (depth 3, a "snake" positional heuristic) reaches the 2048 tile in 64\% of games and the 4096 tile in 9.5\%, while a random player and a one-step greedy player never reach 2048. With our first heuristic, the share of games reaching 2048 goes from 0\% at depth 1 to 26\% at depth 2 and 58.5\% at depth 3, at a cost of roughly 40 to 60 times more time per extra level. We also report a negative result: an empty-cell bonus that we expected to help made the solver worse, clearly at depth 2 and on score and 4096 rate at depth 3. We discuss the confounds in our design that limit how far these comparisons can be pushed.
+\end{abstract}
+
+\section{Introduction}
+
+2048 (Cirulli, 2014) is a stochastic puzzle game played on a \(4\times4\) grid, where players merge equal-valued tiles and a random tile appears after each move. With no adversary and a known tile-spawning distribution, expectimax can evaluate chance nodes exactly without sampling.
+
+We investigate three questions: (1) how expectimax at depths 1, 2, and 3 compares with random and greedy baselines, (2) how computational cost scales with search depth, and (3) whether an empty-cell bonus improves the positional heuristic. We implement a pure Python solver, evaluate it over 1,600 games, and conduct a heuristic ablation that reveals a negative result. The limitations of our incomplete depth-by-heuristic grid are discussed in Section 5.
+
+\section{Related Work}
+
+Expectimax is a standard method for games with chance nodes (Michie, 1966; Russell and Norvig, 2021). Xiao (2014) uses bitboards, lookup tables, and a transposition table for deeper search. Rodgers and Levine (2014) find that averaged depth-limited search outperforms Monte Carlo tree search when equipped with an evaluation function. Szubert and Jaskowski (2014) achieve over 97\% success without search using temporal difference learning with n-tuple networks. Yeh et al. (2017) combine multi-stage learning with depth-3 expectimax to reach the 32768 tile, and Jaskowski (2018) further improves learned evaluation. Our study focuses on simple expectimax, hand-written heuristics, and the negative result of one heuristic design.
+
+\section{Method}
+
+\textbf{Game model.} A state is a \(4\times4\) board with four possible actions: left, right, up, and down. A move is legal only if it changes the board. The reward is the sum of the values of newly merged tiles, matching the game score. After each legal move, a tile appears in a uniformly chosen empty cell, with value 2 or 4 at probabilities 0.9 and 0.1, respectively.
+
+\textbf{Expectimax.} Let move(s, a) be the board after sliding, before the new tile, and let E(s') be the set of empty cells of s'. With heuristic h and depth d we compute
+
+\begin{align*}
+V_0(s)&=h(s),\\
+V_d(s)&=\max_{a\in A(s)}\left[r(s,a)+\sum_{c\in E(s')}\sum_{t\in\{2,4\}}
+\frac{P(t)}{|E(s')|}V_{d-1}(s'_{c,t})\right],
+\end{align*}
+where $s'=\operatorname{move}(s,a)$, $A(s)$ is the set of legal actions, and $s'_{c,t}$ denotes $s'$ with tile $t$ at cell $c$. and $V_d(s)=h(s)$ if s has no legal move. The agent plays the action that attains the maximum; ties go to the first move in the fixed order left, right, up, down. Depth counts player moves, so depth 1 looks at one move and the tile that follows it. Chance nodes are exact: every empty cell and both tile values are expanded. We use no pruning, no caching and no sampling. One level therefore has up to $4\times 2|E|$ children, which matches the $O(b^m n^m)$ cost of expectiminimax with b moves and n chance outcomes; with 6 empty cells each move has 12 chance outcomes.
+
+\textbf{Heuristics.} Our snake heuristic encourages large tiles to remain in a corner, with decreasing tile values along a serpentine path. Starting from the top-left corner with weight 1, cell weights decrease by a factor of 2 along this path:
+
+\[
+W=\begin{bmatrix}
+1 & 1/2 & 1/4 & 1/8\\
+1/128 & 1/64 & 1/32 & 1/16\\
+1/256 & 1/512 & 1/1024 & 1/2048\\
+1/32768 & 1/16384 & 1/8192 & 1/4096
+\end{bmatrix}.
+\] and \(h_{\mathrm{snake}}\)(s) is the sum of tile value times weight. We compare three leaf functions: \(h_{\mathrm{snake}}\); the number of empty cells, $h_{\mathrm{empty}}(s)=|E(s)|$; and our first design, $h_{\mathrm{bonus}}(s)=h_{\mathrm{snake}}(s)\times(1+0.1|E(s)|)$, which rewards boards that have room.
+
+\textbf{Both reward and heuristic contribute to one aggregate value.} Cumulative rewards and leaf values are added without rescaling. A 2048 tile in the corner contributes 2048 to the snake heuristic, equal to its merge reward. Increasing depth adds more reward contributions, while the bonus can multiply the heuristic by up to 2.5, changing their relative weights.
+
+\textbf{Agents.} Eight agents are considered. Random chooses the next move uniformly at random among the legal moves. Greedy chooses the move that maximizes r(s, a) + \(h_{\mathrm{bonus}}\)(move(s, a)), and it evaluates the board before the new tile is placed, so it does not have a chance node. Expectimax d1, d2, d3 use \(h_{\mathrm{bonus}}\) in depths 1 through 3. d2 snake only and d3 snake only use \(h_{\mathrm{snake}}\), while d2 empty only uses \(h_{\mathrm{empty}}\).
+
+\textbf{Setup.} Each agent plays 200 games on the \(4\times4\) board with seeds 0 through 199. In each game, we collect the final score, the maximal tile, and the number of moves played. All 1600 rows of data are stored in results/games.csv. The seed fixes the random stream, but two agents see the same tiles only until the time when their boards differ for the first time; thus, only the beginning is common in practice. Different samples of different agents are considered to be independent. We use 95\% Wilson intervals for rates, percentile bootstrap intervals for the mean scores, two-sided Fisher exact tests for rates, and Mann-Whitney tests for scores. Time per move was measured separately on one core of an idle machine, on 97 boards from a recorded depth-2 game (x86-64, Python 3.13).
+
+\section{Results}
+
+\begin{table}[htbp]
+\caption{200 games per agent. Brackets are 95\% intervals (bootstrap for mean score, Wilson for the 2048 rate).}
+\label{tab:results}
+\centering
+\begin{tabular}{@{}lp{0.55in}rrrrr@{}}
+\toprule
+Agent & Leaf & Mean score & Median & 2048 & 4096 & Moves\\
+ & function & [95\% CI] & & (\%) & (\%) & \\
+\midrule
+Random & None & \shortstack[r]{1154\\{}[1079, 1229]} & 1152 & 0 [0, 2] & 0 & 122 \\
+Greedy & Bonus & \shortstack[r]{3216\\{}[2966, 3480]} & 2778 & 0 [0, 2] & 0 & 260 \\
+Expectimax d1 & Bonus & \shortstack[r]{3200\\{}[2944, 3483]} & 2768 & 0 [0, 2] & 0 & 261 \\
+Expectimax d2 & Bonus & \shortstack[r]{15674\\{}[14608, 16777]} & 14788 & 26.0 [20, 32] & 0 & 888 \\
+Expectimax d3 & Bonus & \shortstack[r]{23124\\{}[21913, 24403]} & 24660 & 58.5 [52, 65] & 1.5 & 1235 \\
+d2 snake only & Snake & \shortstack[r]{21188\\{}[19421, 22992]} & 16870 & 46.0 [39, 53] & 6.0 & 1130 \\
+d2 empty only & Empty & \shortstack[r]{9978\\{}[9401, 10544]} & 7710 & 0.5 [0, 3] & 0 & 624 \\
+d3 snake only & Snake & \shortstack[r]{27575\\{}[25681, 29489]} & 27312 & 64.0 [57, 70] & 9.5 & 1431 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.85\linewidth]{chart.png}
+\caption{Share of games that reached 2048 and mean score for every agent (\texttt{results/chart.png} in the repository).}
+\label{fig:results}
+\end{figure}
+
+As seen in the comparison, Search outperforms the baselines at depth 2, while Random play yields a mean of 1154 points and never exceeds 256 tile. The Greedy algorithm shows significantly better performance (3216), but also cannot reach 2048 in 200 games. Expectimax at depth 2 reaches 2048 in 52 out of 200 games and depth 3 in 117 of 200 (Fisher p \(<\) 0.001 for each step). The best algorithm, depth 3 with the snake heuristic, reaches 2048 in 128 games and 4096 in 19 games; no algorithm reaches 8192.
+
+Level 1 adds very little value compared to Greedy. Expectimax at depth 1 and Greedy have nearly identical mean score (about 3200 and 3216, correspondingly), and in 108 of the 200 seeds two algorithms gave the same game with the same score, largest tile, and move count. Averaging over one random tile rarely alters which move is the best option. Benefit of search arises only when the agent can see its own reaction to the newly generated tile.
+
+Each move takes approximately 0.1 ms, 4.5 ms, and 220 ms at depths 1, 2, and 3, respectively, representing roughly 45- and 50-fold increases. This is consistent with exponential growth in branching complexity. A depth-3 game of about 1400 moves takes several minutes, making depth 4 impractical in our current implementation.
+
+The empty-cell bonus is counterproductive. At depth 2, the snake heuristic itself reaches 2048 in 46.0\% games versus 26.0\% with the bonus (p \(<\) 0.001); the former also gives a higher mean score (21188 versus 15674, Mann-Whitney p \(<\) 0.001). At depth 3, the success rates of 2048 achievement are 64.0\% versus 58.5\%, respectively (p = 0.30 Fisher). This difference is almost fully explained by seeds 0 to 49 (36 versus 26 games), while for seeds 50 to 199 two agents give 92 and 91 successes, respectively. Previously done run of 50 games per agent suggested a larger difference (72\% vs. 52\%), which is explained by the same initial 50 seeds; this result did not hold up with 200 games. On the two other metrics, however, the snake heuristic remains better than the bonus at depth 3: mean score of 27575 versus 23124 (p = 0.0013) and 4096 tile reached in 19 versus 3 games (p \(<\) 0.001). The choice of these two comparisons was done post hoc based on the data inspection and should be considered as exploratory; both comparisons would survive Bonferroni correction for ten tests. Our conclusion is that the empty-cell bonus makes little difference in obtaining 2048 at depth 3, but it hinders the agent in the longer game.
+
+Why would it be so? We offer a hypothesis, not a proof. The bonus is multiplicative, so a move freeing the cell makes all the board more valuable even if it eliminates a large tile from the snake path. Also, it changes the proportion of the heuristic in relation to cumulative reward. The currently available data are not sufficient to separate these two factors.
+
+Counting of empty cells is not enough. The agent using only empty-cell count can reach 2048 in one out of 200 games. This is not a clean test of the empty-cell approach because \(h_{\mathrm{empty}}\) can range between 0 and 14 while the reward of a single merge is at least 4, therefore making the agent choose the action mostly based on the reward with two moves in view, while the empty cells serve as a tie-breaker.
+
+\section{Limitations}
+
+\textbf{Incomplete grid.} The bonus heuristic was tested at depths 1--3, snake-only at depths 2 and 3, and empty-only at depth 2, limiting comparisons across all combinations.
+
+\textbf{Reward and heuristic scaling.} Accumulated rewards and heuristic values are added without normalization, confounding the effects of search depth and heuristic design.
+
+\textbf{No terminal penalty.} Terminal states are evaluated using the same heuristic as nonterminal states, without an explicit penalty for losing.
+
+\textbf{Seeding.} The seeds control only the initial tiles. Games played by different agents on the same seed are effectively independent of each other, and no variance reduction from the paired test is achieved. Unpaired statistical tests were performed.
+
+\textbf{Speed.} Without bitboards, caching, or pruning, computational costs limit experiments to depth 3 and 200 games per agent, yielding confidence intervals of about \(\pm\)7 percentage points. Small differences are difficult to distinguish. Runtime was measured on one machine and depends on the number of empty cells.
+
+\textbf{Hand-set constants.} Snake weights, corner selection, and the bonus coefficient of 0.1 were manually selected rather than optimized.
+
+\textbf{Future work.} Future directions include transposition tables, pruning, deeper search, terminal penalties, normalized evaluation functions, a complete depth-by-heuristic grid, and learned heuristics (Szubert and Jaskowski, 2014).
+
+\section{Conclusion}
+
+Expectimax with a simple positional heuristic reaches 2048 in approximately two-thirds of trials at depth 3, unlike random or greedy policies. Depth 1 offers no improvement over greedy, while depths 2 and 3 reach 2048 in about 25--50\% and 60\% of games, respectively, depending on the heuristic, at a computational cost increase of roughly 40--60 times per additional level. The empty-cell bonus unexpectedly reduces performance, and the plain snake heuristic performs best. These findings highlight the importance of ablation and experimental designs that separate depth, heuristic, and reward magnitude.
+
+\textbf{AI use and contributions.} Claude assisted with experiment setup and runs, figures, videos, testing, code review, statistical analysis, drafting, and proofreading (see README). ChatGPT was used for LaTeX formatting and text condensation. N. Dericioglu wrote the chance node, heuristics, and experiment and demo tooling, and ran experiments. S. Fried implemented the game. Q. Deng wrote expectimax search and tests and prepared slides. P. Dandepally and W. Wadman contributed to presentation, game and solver testing, and paper review. All authors discussed results. 2048 was created by Gabriele Cirulli; our game and solver code is custom-developed.
+
+\section*{References}
+
+Cirulli, G. 2048. 2014. \url{https://github.com/gabrielecirulli/2048}
+
+Jaskowski, W. Mastering 2048 with delayed temporal coherence learning, multistage weight promotion, redundant encoding, and carousel shaping. IEEE Transactions on Games, 10(1):3-14, 2018.
+
+Michie, D. Game-playing and game-learning automata. In Advances in Programming and Non-Numerical Computation, pp. 183-200. Pergamon, 1966.
+
+Rodgers, P. and Levine, J. An investigation into 2048 AI strategies. In IEEE Conference on Computational Intelligence and Games (CIG), pp. 1-2, 2014.
+
+Russell, S. and Norvig, P. Artificial Intelligence: A Modern Approach. Pearson, 4th edition, 2021.
+
+Szubert, M. and Jaskowski, W. Temporal difference learning of n-tuple networks for the game 2048. In IEEE Conference on Computational Intelligence and Games (CIG), pp. 1-8, 2014.
+
+Xiao, R. 2048-ai: AI for the 2048 game. 2014. \url{https://github.com/nneonneo/2048-ai}
+
+Yeh, K.-H., Wu, I.-C., Hsueh, C.-H., Chang, C.-C., Liang, C.-C., and Chiang, H. Multistage temporal difference learning for 2048-like games. IEEE Transactions on Computational Intelligence and AI in Games, 9(4):369-380, 2017.
+\end{document}
