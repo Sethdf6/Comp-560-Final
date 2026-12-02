@@ -237,6 +237,7 @@ We used an AI assistant (Claude) for the parts below.
 - **Statistics and timing**: the scripts that print the intervals, tests and time per move.
 - **Proofreading**: spelling and wording of the written notes.
 - **Final restructuring**: the reorganization of the code into the current layout, the replay check in `experiments/verify.py`, and the rewrite of this README.
-- **LaTeX formatting and text condensation**: ChatGPT was used for LaTeX formatting and text condensation.
+
+In addition, ChatGPT was used for LaTeX formatting and text condensation.
 
 All numbers above come from `results/games.csv` and can be rebuilt with the commands in this README.
